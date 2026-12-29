@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Infinity AI Code File Generator</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #0b0f19; color: #f1f5f9; margin: 0; padding: 16px; }
+    .container { max-width: 720px; margin: auto; background: #131a2a; padding: 20px; border-radius: 14px; border: 1px solid #263147; }
+    h2 { margin-top: 0; color: #38bdf8; text-align: center; }
+    label { display: block; margin-top: 14px; font-size: 14px; color: #94a3b8; font-weight: 600; }
+    input, select, textarea {
+      width: 100%; margin-top: 6px; padding: 12px; border-radius: 8px;
+      border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 15px;
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    .btn-row { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+    button {
+      flex: 1; padding: 14px; border: none; border-radius: 8px; font-size: 16px;
+      font-weight: bold; cursor: pointer; transition: 0.2s;
+    }
+    .btn-gen { background: #2563eb; color: white; }
+    .btn-gen:hover { background: #1d4ed8; }
+    .btn-dl { background: #10b981; color: white; display: none; }
+    .btn-dl:hover { background: #059669; }
+    .status { margin-top: 12px; font-size: 14px; color: #fbbf24; text-align: center; }
+    pre {
+      background: #090d16; padding: 12px; border-radius: 8px; overflow-x: auto;
+      max-height: 300px; font-size: 13px; border: 1px solid #1e293b; display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>🚀 Infinity AI Code File Generator</h2>
+
+    <label>1. OpenRouter Free API Key (sk-or-v1-...):</label>
+    <input type="password" id="apiKey" placeholder="Paste your OpenRouter API Key here..." />
+
+    <label>2. Choose a free open-source coding model:</label>
+    <select id="model">
+      <option value="openrouter/free">Auto Free Open-Source Model (Fastest and free)</option>
+      <option value="qwen/qwen-2.5-coder-32b-instruct:free">Qwen 2.5 Coder 32B (Best for Coding – Free)</option>
+      <option value="deepseek/deepseek-chat:free">DeepSeek Chat (For long codes - Free)</option>
+      <option value="meta-llama/llama-3.3-70b-instruct:free">Llama 3.3 70B Instruct (Free)</option>
+    </select>
+
+    <label>3. File name (with extension):</label>
+    <input type="text" id="fileName" value="index.html" placeholder="As: index.html, app.js, style.css" />
+
+    <label>4. What code do you need? (Enter in Hindi or English):</label>
+    <textarea id="prompt" placeholder="Example: Create the full HTML, CSS, and JavaScript code for a modern dark-mode website for Infinity Book Studio..."></textarea>
+
+    <div class="btn-row">
+      <button class="btn-gen" onclick="generateCode()">⚡ Generate code</button>
+      <button class="btn-dl" id="dlBtn" onclick="downloadFile()">📥 Download Code File</button>
+    </div>
+
+    <div class="status" id="status"></div>
+    <pre id="codePreview"></pre>
+  </div>
+
+  <script>
+    let generatedCleanCode = "";
+
+    // Load the saved API Key
+    window.onload = () => {
+      const savedKey = localStorage.getItem("openrouter_key");
+      if (savedKey) document.getElementById("apiKey").value = savedKey;
+    };
+
+    async function generateCode() {
+      const apiKey = document.getElementById("apiKey").value.trim();
+      const model = document.getElementById("model").value;
+      const prompt = document.getElementById("prompt").value.trim();
+      const status = document.getElementById("status");
+      const preview = document.getElementById("codePreview");
+      const dlBtn = document.getElementById("dlBtn");
+
+      if (!apiKey) { alert("Please enter your OpenRouter API Key first!"); return; }
+      if (!prompt) { alert("Please tell me what you need the code for."); return; }
+
+      localStorage.setItem("openrouter_key", apiKey);
+      status.innerText = "⏳ AI is writing your entire code, please wait...";
+      dlBtn.style.display = "none";
+      preview.style.display = "none";
+
+      try {
+        const endpoint = "https://openrouter.ai" + "/api/v1/chat/completions";
+const response = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${apiKey}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            model: model,
+            messages: [
+              {
+                role: "system",
+                content: "You are an expert full-stack developer. Output ONLY complete, clean, working code without any markdown explanations outside the code block. Write complete code without skipping anything."
+              },
+              { role: "user", content: prompt }
+            ]
+          })
+        });
+
+        const data = await response.json();
+        if (data.error) throw new Error(data.error.message || "API Error");
+
+        let rawText = data.choices[0].message.content;
+        // Remove markdown ``` and extract only pure code
+        generatedCleanCode = rawText.replace(/^```[a-z]*\n?/i, "").replace(/```$/i, "").trim();
+
+        preview.textContent = generatedCleanCode;
+        preview.style.display = "block";
+        dlBtn.style.display = "block";
+        status.innerText = "✅ The code is ready! Download the file directly by clicking the 'Download Code File' button below.";
+      } catch (err) {
+        status.innerText = "❌ error: " + err.message;
+      }
+    }
+
+    function downloadFile() {
+      const fileName = document.getElementById("fileName").value.trim() || "code.html";
+      const blob = new Blob([generatedCleanCode], { type: "text/plain;charset=utf-8" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = fileName;
+      link.click();
+    }
+  </script>
+</body>
+</html>
